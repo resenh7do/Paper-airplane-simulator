@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Aviões de Papel</title>
+<meta name="claude:search" content="Jogo simulador de aviões de papel: lance, controle o planeio, aproveite vento e correntes de ar quente e ganhe moedas pelo tempo no ar. Compre aviões fracos e fortes, cada um com sua especialidade, e melhore lançamento e planeio. Jogo 2D de navegador, estilo arcade/idle.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#bfe3ff;--paper:#fbfdff;--grid:#cfe0f2;--ink:#17314d;--mut:#5b7189;--acc:#1c6fe0;--red:#e5484d;--ok:#2f9e5b;--line:#b9cde2}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10243a;--paper:#14283d;--grid:#1f3a55;--ink:#e6f0fa;--mut:#9ab2c8;--acc:#5aa2ff;--red:#ff7a7f;--ok:#4fcf86;--line:#2c4966}}
+:root[data-theme="dark"]{--bg:#10243a;--paper:#14283d;--grid:#1f3a55;--ink:#e6f0fa;--mut:#9ab2c8;--acc:#5aa2ff;--red:#ff7a7f;--ok:#4fcf86;--line:#2c4966}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.4 ui-rounded,"Trebuchet MS",system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#hud{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:space-between;padding:8px 12px;font-weight:700;font-size:14px;color:#10304f;text-shadow:0 1px 0 #ffffffaa;pointer-events:none}
+#hud small{font-weight:600;opacity:.75}
+#msg{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 64px);text-align:center;font-weight:700;color:#10304f;text-shadow:0 1px 0 #fff;padding:0 16px;pointer-events:none}
+#pwrap{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 40px);transform:translateX(-50%);width:min(320px,80vw);display:none;pointer-events:none}
+#pwrap div{height:16px;border-radius:9px;background:#ffffffcc;border:2px solid #10304f;overflow:hidden}
+#pf{height:100%;width:0;background:linear-gradient(90deg,#3fb1ff,#2f9e5b 70%,#ffb703)}
+#pwrap p{margin:6px 0 0;text-align:center;font-weight:700;color:#10304f;text-shadow:0 1px 0 #fff}
+#panel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(94vw,540px);max-height:calc(100% - 28px);overflow:auto;box-sizing:border-box;padding:14px 14px 14px 30px;border-radius:14px;border:2px solid var(--line);background:linear-gradient(90deg,transparent 21px,var(--red) 21px,var(--red) 22px,transparent 22px),repeating-linear-gradient(0deg,transparent 0 23px,var(--grid) 23px 24px),var(--paper);box-shadow:0 12px 40px #0a1f3a55}
+#panel[hidden]{display:none}
+h1{font-size:22px;margin:0 0 2px}
+.res{margin:8px 0;padding:8px 10px;border-radius:10px;background:#2f9e5b22;border:1px solid var(--ok);font-weight:700}
+.top{display:flex;justify-content:space-between;gap:8px;margin:6px 0 10px;color:var(--mut);font-size:13px}
+.top b{color:var(--ink);font-size:17px}
+button{font:inherit;cursor:pointer;color:var(--ink)}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.go{width:100%;padding:12px;border:0;border-radius:12px;background:var(--acc);color:#fff;font-weight:800;font-size:18px}
+.tabs{display:flex;gap:6px;margin:12px 0 8px}
+.tabs button{flex:1;padding:8px;border-radius:10px;border:2px solid var(--line);background:var(--paper);font-weight:700}
+.tabs button.on{border-color:var(--acc);background:var(--acc);color:#fff}
+.card{padding:10px;margin:8px 0;border-radius:12px;border:2px solid var(--line);background:var(--paper)}
+.card.sel{border-color:var(--ok)}
+.card h3{margin:0;font-size:16px;display:flex;align-items:center;gap:8px}
+.dot{width:14px;height:14px;border-radius:3px 9px 3px 9px;border:2px solid var(--ink)}
+.card p{margin:2px 0 6px;color:var(--mut);font-size:13px}
+.bars{display:grid;grid-template-columns:1fr 1fr;gap:3px 12px;margin-bottom:8px;font-size:12px}
+.bars span{display:flex;align-items:center;gap:6px}
+.bars i{font-style:normal;width:62px;color:var(--mut)}
+.bars em{flex:1;height:7px;border-radius:4px;background:var(--grid);overflow:hidden}
+.bars em b{display:block;height:100%;background:var(--acc)}
+.buy{padding:7px 12px;border-radius:9px;border:2px solid var(--acc);background:transparent;font-weight:800}
+.buy:disabled{opacity:.45;cursor:not-allowed}
+.buy.ok{border-color:var(--ok)}
+.hint{margin:10px 0 0;font-size:12.5px;color:var(--mut)}
+#hud span{padding:3px 9px;border-radius:12px;background:#ffffffb0}
+#hud #m{background:#fff0c2}#hud #t{background:#d8ecff}#hud #d{background:#dcf5e3}#hud #a{background:#ebe1ff}#hud #w{background:#ffe1ea}
+#ctl{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);display:flex;justify-content:space-between;padding:0 18px}
+#ctl[hidden],#pb[hidden]{display:none}
+#ctl button,#pb{border:3px solid #ffffffcc;color:#fff;font-weight:800;border-radius:22px;box-shadow:0 6px 0 #0003;touch-action:none;user-select:none;-webkit-user-select:none}
+#ctl button{width:112px;height:92px;font-size:34px;line-height:1.1}
+#ctl small{display:block;font-size:12px}
+#bd{background:#f08fb0}#bu{background:#6fb7f2}
+#ctl button.on{transform:translateY(4px);box-shadow:0 2px 0 #0003;filter:brightness(1.08)}
+#pb{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 92px);padding:14px 34px;font-size:22px;background:#f3a35c}
+#tb{position:fixed;right:10px;top:calc(env(safe-area-inset-top,0px) + 56px);display:flex;gap:6px}
+#tb button{width:38px;height:38px;border-radius:12px;border:2px solid #ffffffcc;background:#ffffffa8;font-size:18px}
+.sub{margin:4px 0 10px;color:var(--mut)}
+#panel input,#panel select{display:block;width:100%;box-sizing:border-box;margin:6px 0;padding:11px;border-radius:10px;border:2px solid var(--line);background:var(--paper);color:var(--ink);font:inherit}
+.err{min-height:20px;margin:4px 0;color:var(--red);font-size:13px}
+.alt{width:100%;margin-top:8px;padding:10px;border-radius:12px;border:2px solid var(--line);background:var(--paper);font-weight:700}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.grid button{padding:12px 6px;border-radius:12px;border:2px solid var(--line);background:var(--paper);font-weight:700}
+.grid button:nth-child(1){border-color:#f3b27a}.grid button:nth-child(2){border-color:#8fc7f5}.grid button:nth-child(3){border-color:#b7a4ec}.grid button:nth-child(4){border-color:#f0a0bd}
+.back{border:0;background:none;color:var(--acc);font-weight:700;padding:0 0 4px}
+.row{display:flex;justify-content:space-between;padding:6px 6px;border-bottom:1px solid var(--grid)}
+.row.me{background:#ffe9a866;border-radius:8px}
+.bars span:nth-child(1) em b{background:#6fb1ff}.bars span:nth-child(2) em b{background:#6fcf97}.bars span:nth-child(3) em b{background:#b7a4ec}.bars span:nth-child(4) em b{background:#f3b27a}
+.cl{height:min(40vh,300px);overflow:auto;border:2px solid var(--line);border-radius:10px;padding:6px;background:var(--paper)}.msg{padding:3px 2px;border-bottom:1px dashed var(--grid);word-break:break-word}.msg b{color:var(--acc)}.send{display:flex;gap:6px;margin-top:8px}.send input{margin:0}.send .go{width:auto;padding:0 16px;font-size:15px}.grid button.sel{outline:3px solid var(--ok)}
+.adm{color:#c99a06;font-weight:800;text-shadow:0 0 6px #ffd70077}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud"><span id="m"></span><span id="t"></span><span id="d"></span><span id="a"></span><span id="w"></span></div>
+<div id="msg"></div>
+<div id="pwrap"><div><div id="pf"></div></div><p>Toque ou aperte espaço para lançar</p></div>
+<div id='tb'><button id='bm' aria-label='Música'>🎵</button><button id='bs' aria-label='Efeitos sonoros'>🔊</button><button id='bh' aria-label='Menu'>🏠</button></div>
+<button id='pb' hidden>Lançar!</button>
+<div id='ctl' hidden><button id='bd'>▼<small>Mergulhar</small></button><button id='bu'>▲<small>Subir</small></button></div>
+<section id="panel" hidden></section>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const $=s=>document.querySelector(s),cv=$('#c'),cx=cv.getContext('2d');
+let W,H,DPR;
+function rs(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;cx.setTransform(DPR,0,0,DPR,0,0)}
+addEventListener('resize',rs);rs();
+const f1=n=>n.toFixed(1).replace('.',',');
+const PLANES=[
+{id:'folha',n:'Folha Simples',p:0,v0:330,tr:260,ld:6,wr:0,ag:1,m:1,col:'#ffffff',d:'Fraco e equilibrado. Todo piloto começa aqui.'},
+{id:'dardo',n:'Dardo',p:150,v0:520,tr:400,ld:5,wr:.3,ag:1.4,m:1.2,col:'#ff6b6b',d:'Lançamento fortíssimo e veloz, mas perde altura rápido.'},
+{id:'plan',n:'Planador',p:500,v0:300,tr:200,ld:14,wr:-.4,ag:.8,m:1.4,col:'#74c0fc',d:'Flutua por muito tempo, mas o vento o empurra à vontade.'},
+{id:'tanque',n:'Tanque',p:1200,v0:420,tr:330,ld:7.5,wr:.75,ag:.7,m:1.8,col:'#adb5bd',d:'Pesado e forte: quase ignora vento e rajadas.'},
+{id:'jato',n:'Jato Dourado',p:4000,v0:500,tr:320,ld:12,wr:.5,ag:1.2,m:3,col:'#fcc419',d:'O melhor em tudo. Rende o triplo de moedas.'}];
+const UPS=[{n:'Braço forte',d:'+8% de força no lançamento',c:60},{n:'Dobradura perfeita',d:'+6% de planeio',c:90},{n:'Papel premium',d:'+20% de moedas por segundo',c:120}];
+let S=(()=>{try{const j=JSON.parse(localStorage.getItem('avioesPapel1')||'null');if(j&&j.up)return j}catch(e){}return{money:0,owned:['folha'],sel:'folha',up:[0,0,0],best:{t:0,d:0}}})();
+const save=()=>{try{if(!me)localStorage.setItem('avioesPapel1',JSON.stringify(S));localStorage.setItem('papelOpt',JSON.stringify(S.o))}catch(e){}};
+function stats(){const p=PLANES.find(q=>q.id===S.sel);return{...p,v0:p.v0*(1+.08*S.up[0]),ld:p.ld*(1+.06*S.up[1]),inc:4*p.m*(1+.2*S.up[2])}}
+let F,T,nextT,state='menu',tab=0,tt=0,lock=0,tcool=0;
+const THEMES=[{n:'Manhã',t:[120,176,240],b:'#e6f4ff',sun:'#fff1a8',h1:'#a8d8b9',h2:'#8ccaa4',g:'#76c08a',g2:'#5fae77',cl:'#ffffffd0'},{n:'Tarde',t:[132,190,226],b:'#fff0d6',sun:'#ffd98a',h1:'#b7d9a4',h2:'#9bcf9a',g:'#8ac47e',g2:'#72b068',cl:'#fff6e8d0'},{n:'Entardecer',t:[154,140,214],b:'#ffd9c9',sun:'#ffb59a',h1:'#b9a6c9',h2:'#9aa0c4',g:'#8fb887',g2:'#79a475',cl:'#ffe6ecd0'},{n:'Noite suave',t:[44,62,122],b:'#8f9fd8',sun:'#e8ecff',h1:'#5f7aa6',h2:'#4c6a96',g:'#4f8a78',g2:'#3f7566',cl:'#c9d3f2b0'}];
+function mk(){const P=stats();T=[];nextT=900;genT(5000);
+ return{P,x:0,y:450,s:P.tr,gam:.35,t:0,earn:0,dist:0,base:(Math.random()*2-1)*100,amp:30+Math.random()*40,ph:Math.random()*6,trail:[],sc:.6,pw:.8,th:THEMES[Math.random()*4|0]}}
+function genT(to){while(nextT<to){T.push({x:nextT,w:300+Math.random()*250,s:(Math.random()<.78?1:-.6)*(100+Math.random()*120)});nextT+=1200+Math.random()*1500}}
+const windX=t=>F.base+F.amp*(Math.sin(t*.23+F.ph)*.6+Math.sin(t*.61+F.ph*2)*.4);
+function windY(x,y){let w=0;for(const h of T){const d=Math.abs(x-h.x);if(d<h.w){const k=1-d/h.w;w+=h.s*k*k*(3-2*k)}}return w*Math.max(0,1-y/2400)}
+F=mk();
+const clouds=Array.from({length:16},()=>({x:Math.random()*4000,y:250+Math.random()*2300,z:.25+Math.random()*.5,r:30+Math.random()*40}));
+const parts=Array.from({length:70},()=>({x:Math.random()*3000,y:Math.random()*1200}));
+// controles
+const keys={};let ptr=null;
+addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='Space'){e.preventDefault();act()}});
+addEventListener('keyup',e=>keys[e.code]=0);
+cv.addEventListener('pointerdown',e=>{ptr=e.clientY;act()});
+cv.addEventListener('pointermove',e=>{if(ptr!==null)ptr=e.clientY});
+addEventListener('pointerup',()=>ptr=null);
+function ctl(){let u=0;if(keys.ArrowUp||keys.KeyW)u++;if(keys.ArrowDown||keys.KeyS)u--;u+=bt;return Math.max(-1,Math.min(1,u))}
+function act(){if(state==='ready')throwIt();else if(state==='over'&&view==='over'&&Date.now()>lock)prepare()}
+function prepare(){audio();sfx('click');F=mk();state='ready';$('#panel').hidden=true;$('#pwrap').style.display='block'}
+function throwIt(){sfx('throw');F.s=F.P.v0*F.pw;F.gam=.38;state='fly';$('#pwrap').style.display='none'}
+function end(){state='over';F.y=0;F.dist=Math.max(0,F.x/10);S.best.t=Math.max(S.best.t,F.t);S.best.d=Math.max(S.best.d,F.dist);sync();sfx('land');lock=Date.now()+900;setTimeout(()=>show('over'),900)}
+// física
+function update(dt){
+ const wx0=windX(state==='fly'?F.t:0);
+ for(const c of clouds)c.x+=wx0*.2*dt;
+ for(const p of parts)p.x+=wx0*dt;
+ if(state==='ready'){F.pw=.55+.45*(.5+.5*Math.sin(tt*3.2));$('#pf').style.width=(F.pw*100)+'%'}
+ if(state!=='fly')return;
+ const P=F.P,g=400;F.t+=dt;
+ const wx=windX(F.t)*(1-P.wr),wy=windY(F.x,F.y)*(1-P.wr*.5);
+ const m=Math.max(.35,Math.min(1.9,1+.75*ctl()*P.ag));
+ const cL0=g/(P.tr*P.tr),cL=cL0*m,cD=cL0/P.ld*(.45+.55*m*m),s=F.s;
+ F.gam+=(cL*s-g*Math.cos(F.gam)/s)*dt;F.gam=Math.max(-1.4,Math.min(1.4,F.gam));
+ F.s=Math.max(70,Math.min(900,s+(-g*Math.sin(F.gam)-cD*s*s)*dt));
+ F.x+=(F.s*Math.cos(F.gam)+wx)*dt;F.y+=(F.s*Math.sin(F.gam)+wy)*dt;
+ genT(F.x+4000);
+ S.money+=P.inc*dt;F.earn+=P.inc*dt;if(Math.floor(F.t)>Math.floor(F.t-dt))sfx('coin');F.dist=Math.max(0,F.x/10);
+ tcool-=dt;if(tcool<=0){F.trail.push({x:F.x,y:F.y});if(F.trail.length>140)F.trail.shift();tcool=.05}
+ if(F.t>.3&&F.y<=0)end();
+}
+// desenho
+const mod=(a,b)=>((a%b)+b)%b;
+function draw(){
+ const tgt=Math.min(1,(H*.62)/(Math.max(F.y,0)+280));F.sc+=(tgt-F.sc)*.06;
+ const sc=F.sc,gy=H*.86,camX=F.x-W*.3/sc,SX=x=>(x-camX)*sc,SY=y=>gy-y*sc;
+ const k=Math.min(1,F.y/2600),mix=(a,b)=>Math.round(a+(b-a)*k);
+ const g1=cx.createLinearGradient(0,0,0,gy);g1.addColorStop(0,`rgb(${F.th.t.map(v=>Math.round(v*(1-.45*k)))})`);g1.addColorStop(1,F.th.b);
+ cx.fillStyle=g1;cx.fillRect(0,0,W,H);
+ cx.fillStyle=F.th.sun;cx.beginPath();cx.arc(W*.82,H*.16,34,0,7);cx.fill();if(F.th.n==='Noite suave'){cx.fillStyle='#ffffffaa';for(let i=0;i<40;i++)cx.fillRect((i*97.3)%W,(i*53.7)%(gy*.6),2,2)}
+ // nuvens
+ cx.fillStyle=F.th.cl;
+ for(const c of clouds){const sx=mod(c.x-camX*sc*c.z,W+500)-250,sy=gy-c.y*sc*.9-40;cx.beginPath();cx.ellipse(sx,sy,c.r*1.6,c.r*.6,0,0,7);cx.ellipse(sx+c.r*.7,sy-c.r*.3,c.r,c.r*.6,0,0,7);cx.ellipse(sx-c.r*.8,sy-c.r*.1,c.r*.8,c.r*.5,0,0,7);cx.fill()}
+ // colinas
+ cx.fillStyle=F.th.h2;cx.beginPath();cx.moveTo(0,H);for(let x=0;x<=W+20;x+=20){const o=x+camX*sc*.2;cx.lineTo(x,gy-58-24*Math.sin(o/230)-10*Math.sin(o/90))}cx.lineTo(W,H);cx.fill();cx.fillStyle=F.th.h1;cx.beginPath();cx.moveTo(0,H);
+ for(let x=0;x<=W+20;x+=20){const o=x+camX*sc*.35;cx.lineTo(x,gy-30-26*Math.sin(o/150)-14*Math.sin(o/60))}
+ cx.lineTo(W,H);cx.fill();
+ // correntes
+ for(const h of T){const a=SX(h.x-h.w),b=SX(h.x+h.w);if(b<0||a>W)continue;const up=h.s>0;
+  const gr=cx.createLinearGradient(0,gy,0,0);gr.addColorStop(0,up?'#ffb34744':'#7a6bd844');gr.addColorStop(1,'#ffffff00');
+  cx.fillStyle=gr;cx.fillRect(a,0,b-a,gy);
+  cx.strokeStyle=up?'#ffffffaa':'#4b3f9a88';cx.lineWidth=2;
+  for(let i=0;i<7;i++){const px=SX(h.x+(i-3)*h.w/3.4),ph=mod(tt*(up?90:-70)+i*263,1800);const py=gy-ph*sc*.9;cx.beginPath();cx.moveTo(px,py);cx.lineTo(px,py-18*sc-6);cx.stroke()}}
+ // chão
+ cx.fillStyle=F.th.g;cx.fillRect(0,gy,W,H-gy);cx.fillStyle=F.th.g2;cx.fillRect(0,gy,W,5);
+ cx.font='700 11px system-ui';cx.textAlign='center';
+ for(let i=Math.floor(camX/500);i<=Math.ceil((camX+W/sc)/500);i++){if(i<0)continue;const x=SX(i*500);cx.fillStyle='#fff';cx.fillRect(x-1,gy,2,14);cx.fillText(i*50+' m',x,gy+28)}
+ // torre
+ cx.fillStyle='#8d6e63';cx.fillRect(SX(-14),SY(440),7*Math.max(sc,.5),440*sc);cx.fillRect(SX(-30),SY(440),38*sc+8,5);
+ // vento (partículas)
+ const wx=windX(state==='fly'?F.t:0),hh=gy/sc,ww=W/sc+80;
+ cx.strokeStyle='#ffffff88';cx.lineWidth=1.5;cx.beginPath();
+ for(const p of parts){const wxp=camX-40+mod(p.x-(camX-40),ww),wyp=mod(p.y,hh),sx=SX(wxp),sy=SY(wyp),L=Math.max(-30,Math.min(30,wx*.22*sc));cx.moveTo(sx,sy);cx.lineTo(sx+L,sy)}
+ cx.stroke();
+ // rastro
+ if(F.trail.length>1){cx.strokeStyle='#ffffffaa';cx.lineWidth=2;cx.setLineDash([4,6]);cx.beginPath();F.trail.forEach((p,i)=>i?cx.lineTo(SX(p.x),SY(p.y)):cx.moveTo(SX(p.x),SY(p.y)));cx.stroke();cx.setLineDash([])}
+ // avião
+ let py=F.y,ang=F.gam;if(state==='ready'||state==='menu'){py+=Math.sin(tt*3)*4;ang=.3}if(state==='over')ang=-.05;
+ const kk=.9+.5*sc;cx.save();cx.translate(SX(F.x),SY(py));cx.rotate(-ang);cx.scale(kk,kk);
+ cx.lineJoin='round';cx.lineWidth=2;cx.strokeStyle='#10304f';
+ cx.fillStyle=F.P.col;cx.beginPath();cx.moveTo(22,0);cx.lineTo(-14,-9);cx.lineTo(-8,0);cx.closePath();cx.fill();cx.stroke();
+ cx.fillStyle='#00000030';cx.beginPath();cx.moveTo(22,0);cx.lineTo(-8,0);cx.lineTo(-14,6);cx.closePath();cx.fill();cx.stroke();
+ cx.restore();
+ // HUD
+ const wm=wx/10,wyv=state==='fly'?windY(F.x,F.y):0;
+ $('#m').innerHTML='🪙 '+Math.floor(S.money)+' <small>+'+f1(F.P.inc)+'/s</small>';
+ $('#t').textContent='⏱ '+f1(F.t)+' s';$('#d').textContent='📏 '+Math.round(F.dist)+' m';$('#a').textContent='⛰ '+Math.round(Math.max(0,F.y)/10)+' m';
+ $('#w').textContent='💨 '+(wm>=0?'→ ':'← ')+f1(Math.abs(wm))+' m/s '+tr(wm>=0?'(a favor)':'(contra)');
+ let msg='';
+ if(state==='ready')msg='Vento previsto: '+(wm>=0?'a favor':'contra')+' · '+f1(Math.abs(wm))+' m/s';
+ else if(state==='fly')msg=wyv>25?'▲ Corrente de ar quente: segure ▲ para ficar nela':wyv<-25?'▼ Corrente descendente: mergulhe para sair':F.t<9?'Use ▲ para frear e subir e ▼ para mergulhar e ganhar velocidade':'';
+ else if(state==='over')msg='Pousou!';
+ $('#msg').textContent=tr(msg);$('#ctl').hidden=state!=='fly';$('#pb').hidden=state!=='ready';$('#bm').style.opacity=S.o.m?1:.45;$('#bs').style.opacity=S.o.s?1:.45;if(wyv>25&&!F.inT)sfx('up');F.inT=wyv>25;
+}
+function loop(n){const dt=Math.min(.033,(n-(loop.l||n))/1000);loop.l=n;tt+=dt;update(dt);draw();requestAnimationFrame(loop)}
+// painel
+const bar=v=>`<em><b style="width:${Math.max(4,Math.min(100,v*100))}%"></b></em>`;
+function renderHangar(){
+ const el=$('#panel');el.hidden=false;
+ let h='<button class="back" data-a="menu">‹ Menu</button><h1>Hangar</h1>';
+ if(state==='over')h+=`<div class="res">Voou ${f1(F.t)} s · ${Math.round(F.dist)} m · +${Math.floor(F.earn)} moedas</div>`;
+ h+=`<div class="top"><b>🪙 ${Math.floor(S.money)}</b><span>Recorde: ${Math.round(S.best.t)} s · ${Math.round(S.best.d)} m</span></div>`;
+ h+=`<button class="go" data-a="fly">${state==='over'?'Voar de novo':'Voar'}</button>`;
+ h+=`<div class="tabs"><button data-a="tab" data-v="0" class="${tab==0?'on':''}">Hangar</button><button data-a="tab" data-v="1" class="${tab==1?'on':''}">Melhorias</button></div>`;
+ if(tab==0)for(const p of PLANES){const own=S.owned.includes(p.id),sel=S.sel===p.id;
+  h+=`<div class="card ${sel?'sel':''}"><h3><span class="dot" style="background:${p.col}"></span>${p.n}</h3><p>${p.d}</p><div class="bars"><span><i>Lançamento</i>${bar(p.v0/520)}</span><span><i>Planeio</i>${bar(p.ld/14)}</span><span><i>Vento</i>${bar((p.wr+.4)/1.15)}</span><span><i>Moedas</i>${bar(p.m/3)}</span></div>`+
+  (own?`<button class="buy ok" data-a="eq" data-v="${p.id}" ${sel?'disabled':''}>${sel?'Equipado':'Equipar'}</button>`:`<button class="buy" data-a="buy" data-v="${p.id}" ${S.money<p.p?'disabled':''}>Comprar por ${p.p} 🪙</button>`)+'</div>'}
+ else UPS.forEach((u,i)=>{const lv=S.up[i],c=Math.round(u.c*Math.pow(1.7,lv)),mx=lv>=10;
+  h+=`<div class="card"><h3>${u.n} <small style="color:var(--mut)">nível ${lv}/10</small></h3><p>${u.d}. Vale para todos os aviões.</p><button class="buy" data-a="up" data-v="${i}" ${mx||S.money<c?'disabled':''}>${mx?'Nível máximo':'Melhorar por '+c+' 🪙'}</button></div>`});
+ h+='<p class="hint">Cada avião ganha moedas por segundo no ar. Planeie, pegue correntes de ar quente e use o vento a seu favor.</p>';
+ el.innerHTML=tr(h);
+}
+$('#panel').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v;if(!['fly','tab','eq','buy','up'].includes(a))return;
+ if(a==='fly'){prepare();return}
+ if(a==='tab')tab=+v;
+ if(a==='eq')S.sel=v;
+ if(a==='buy'){const p=PLANES.find(q=>q.id===v);if(S.money>=p.p){S.money-=p.p;S.owned.push(v);S.sel=v;sfx('buy')}}
+ if(a==='up'){const i=+v,c=Math.round(UPS[i].c*Math.pow(1.7,S.up[i]));if(S.money>=c&&S.up[i]<10){S.money-=c;S.up[i]++}}
+ sync();if(state!=='over'){F=mk()}else{F.P=stats()}show('hangar')});
+S.o=Object.assign({m:1,s:1,lang:'',cc:''},S.o,(()=>{try{return JSON.parse(localStorage.getItem('papelOpt')||'{}')}catch(e){return{}}})());let unsub=null,room='global',lastMsg=0,view='login',me=null,db=null,auth=null,rank=null,tabTop=0,bt=0,AC,mg,sg,nx=0,step=0;
+const ROOT=[0,-3,-7,-5],PAT=[0,4,7,9,12,9,7,4];
+function audio(){if(AC){if(AC.state==='suspended')AC.resume();return}try{AC=new(window.AudioContext||window.webkitAudioContext)();mg=AC.createGain();sg=AC.createGain();mg.connect(AC.destination);sg.connect(AC.destination);applyAud();nx=AC.currentTime+.1;setInterval(music,200)}catch(e){AC=null}}
+function applyAud(){if(AC){mg.gain.value=S.o.m?.16:0;sg.gain.value=S.o.s?.55:0}}
+function tone(f,d,ty,v,dst,at,f2){if(!AC)return;const t=AC.currentTime+(at||0),o=AC.createOscillator(),g=AC.createGain();o.type=ty;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(dst);o.start(t);o.stop(t+d+.05)}
+function noise(d,v,f0,f1){const n=Math.floor(AC.sampleRate*d),bf=AC.createBuffer(1,n,AC.sampleRate),a=bf.getChannelData(0);for(let i=0;i<n;i++)a[i]=Math.random()*2-1;const s=AC.createBufferSource(),fl=AC.createBiquadFilter(),g=AC.createGain(),t=AC.currentTime;s.buffer=bf;fl.type='bandpass';fl.frequency.setValueAtTime(f0,t);fl.frequency.exponentialRampToValueAtTime(f1,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(fl);fl.connect(g);g.connect(sg);s.start()}
+function sfx(n){if(!AC||!S.o.s)return;if(n==='click')tone(660,.06,'triangle',.25,sg,0,880);else if(n==='throw')noise(.7,.9,400,2400);else if(n==='coin'){tone(988,.09,'square',.07,sg);tone(1319,.14,'square',.07,sg,.08)}else if(n==='up'){[523,659,784].forEach((f,i)=>tone(f,.25,'sine',.25,sg,i*.07))}else if(n==='land'){noise(.25,.6,300,80);tone(110,.25,'sine',.4,sg,0,50)}else if(n==='buy'){[784,988,1319].forEach((f,i)=>tone(f,.2,'triangle',.25,sg,i*.08))}}
+function music(){if(!AC||!S.o.m)return;if(nx<AC.currentTime)nx=AC.currentTime+.05;while(nx<AC.currentTime+.5){const r=ROOT[(step>>3)&3],at=nx-AC.currentTime;tone(261.63*Math.pow(2,(r+PAT[step&7])/12),.55,'triangle',.5,mg,at);if(!(step&7))tone(130.81*Math.pow(2,r/12),2.4,'sine',.7,mg,at);step++;nx+=.3}}
+const LANGS=[['pt','🇧🇷','Português'],['en','🇺🇸','English'],['es','🇪🇸','Español']],DEF={pt:'BR',en:'US',es:'MX'},CC=['BR','PT','US','GB','CA','ES','MX','AR','CO','CL','PE','FR','DE','IT','JP','AO','MZ'];
+const TR=[['A senha precisa de 6 a 40 caracteres','Password needs 6 to 40 characters','La contraseña necesita de 6 a 40 caracteres'],['Esse nome acabou de ser usado. Escolha outro.','That name was just taken. Pick another.','Ese nombre acaba de usarse. Elige otro.'],['Muitas tentativas. Espere um pouco.','Too many attempts. Wait a bit.','Demasiados intentos. Espera un poco.'],['Crie um jogador com nome e senha de 6+ caracteres. Sem email.','Create a player with a name and a password of 6+ characters. No email.','Crea un jugador con nombre y contraseña de 6+ caracteres. Sin email.'],['Nome (3 a 14 letras)','Name (3 to 14 letters)','Nombre (3 a 14 letras)'],['Senha (6+ caracteres)','Password (6+ chars)','Contraseña (6+ caracteres)'],['Conectando ao ranking…','Connecting to the ranking...','Conectando al ranking...'],['Entrar ou criar jogador','Sign in or create player','Entrar o crear jugador'],['Jogar como convidado','Play as guest','Jugar como invitado'],['Entrar com um jogador','Sign in with a player','Entrar con un jugador'],['Trocar de jogador','Switch player','Cambiar de jugador'],['Voar de novo','Fly again','Volar otra vez'],['Menu principal','Main menu','Menú principal'],['Menu','Menu','Menú'],['Convidado','Guest','Invitado'],['✈ Jogar','✈ Play','✈ Jugar'],['Voar','Fly','Volar'],['Voou','Flew','Voló'],['Top global','Global top','Top global'],['Distância','Distance','Distancia'],['Tempo no ar','Time in the air','Tiempo en el aire'],['Carregando…','Loading...','Cargando...'],['O ranking só funciona quando o jogo abre conectado. Tente de novo mais tarde.','The ranking only works when the game opens connected. Try again later.','El ranking solo funciona cuando el juego abre conectado. Inténtalo más tarde.'],['O chat só funciona quando o jogo abre conectado. Tente de novo mais tarde.','The chat only works when the game opens connected. Try again later.','El chat solo funciona cuando el juego abre conectado. Inténtalo más tarde.'],['Não consegui carregar o ranking agora.','Could not load the ranking now.','No pude cargar el ranking ahora.'],['Não consegui carregar o chat agora.','Could not load the chat now.','No pude cargar el chat ahora.'],['Ninguém no ranking ainda. Seja o primeiro!','Nobody in the ranking yet. Be the first!','Nadie en el ranking todavía. ¡Sé el primero!'],['Entre com um jogador para aparecer aqui.','Sign in with a player to appear here.','Entra con un jugador para aparecer aquí.'],['Entre com um jogador para conversar.','Sign in with a player to chat.','Entra con un jugador para chatear.'],['Sem mensagens ainda. Diga oi!','No messages yet. Say hi!','Aún no hay mensajes. ¡Di hola!'],['Escreva uma mensagem','Write a message','Escribe un mensaje'],['Enviar','Send','Enviar'],['Recorde:','Record:','Récord:'],['Bem-vindo!','Welcome!','¡Bienvenido!'],['Escolha seu idioma. O chat do seu país abre junto.','Pick your language. Your country chat opens with it.','Elige tu idioma. El chat de tu país se abre con él.'],['Configurações','Settings','Configuración'],['Idioma','Language','Idioma'],['País do chat','Chat country','País del chat'],['Música: ligada','Music: on','Música: activada'],['Música: desligada','Music: off','Música: desactivada'],['Efeitos: ligados','Effects: on','Efectos: activados'],['Efeitos: desligados','Effects: off','Efectos: desactivados'],['Continuar','Continue','Continuar'],['Melhorias','Upgrades','Mejoras'],['Braço forte','Strong arm','Brazo fuerte'],['Dobradura perfeita','Perfect fold','Doblez perfecto'],['Papel premium','Premium paper','Papel premium'],['+8% de força no lançamento','+8% launch strength','+8% de fuerza en el lanzamiento'],['+6% de planeio','+6% glide','+6% de planeo'],['+20% de moedas por segundo','+20% coins per second','+20% de monedas por segundo'],['Vale para todos os aviões','Applies to all planes','Vale para todos los aviones'],['Nível máximo','Max level','Nivel máximo'],['nível','level','nivel'],['Melhorar por','Upgrade for','Mejorar por'],['Comprar por','Buy for','Comprar por'],['Equipado','Equipped','Equipado'],['Equipar','Equip','Equipar'],['Lançamento','Launch','Lanzamiento'],['Planeio','Glide','Planeo'],['Vento previsto:','Forecast wind:','Viento previsto:'],['Vento','Wind','Viento'],['Moedas','Coins','Monedas'],['moedas','coins','monedas'],['Fraco e equilibrado. Todo piloto começa aqui.','Weak and balanced. Every pilot starts here.','Débil y equilibrado. Todo piloto empieza aquí.'],['Lançamento fortíssimo e veloz, mas perde altura rápido.','Very strong, fast launch, but loses height quickly.','Lanzamiento muy fuerte y veloz, pero pierde altura rápido.'],['Flutua por muito tempo, mas o vento o empurra à vontade.','Floats for a long time, but the wind pushes it around.','Flota mucho tiempo, pero el viento lo empuja a su gusto.'],['Pesado e forte: quase ignora vento e rajadas.','Heavy and strong: nearly ignores wind and gusts.','Pesado y fuerte: casi ignora el viento y las ráfagas.'],['O melhor em tudo. Rende o triplo de moedas.','The best at everything. Earns triple coins.','El mejor en todo. Rinde el triple de monedas.'],['Cada avião ganha moedas por segundo no ar. Planeie, pegue correntes de ar quente e use o vento a seu favor.','Each plane earns coins per second in the air. Glide, catch warm air currents and use the wind in your favor.','Cada avión gana monedas por segundo en el aire. Planea, aprovecha las corrientes de aire caliente y usa el viento a tu favor.'],['a favor','tailwind','a favor'],['contra','headwind','en contra'],['Pousou!','Landed!','¡Aterrizó!'],['▲ Corrente de ar quente: segure ▲ para ficar nela','▲ Warm air current: hold ▲ to stay in it','▲ Corriente de aire caliente: mantén ▲ para quedarte'],['▼ Corrente descendente: mergulhe para sair','▼ Downdraft: dive to get out','▼ Corriente descendente: pica para salir'],['Use ▲ para frear e subir e ▼ para mergulhar e ganhar velocidade','Use ▲ to brake and climb and ▼ to dive and gain speed','Usa ▲ para frenar y subir y ▼ para picar y ganar velocidad'],['Toque ou aperte espaço para lançar','Tap or press space to launch','Toca o pulsa espacio para lanzar'],['Lançar!','Launch!','¡Lanzar!'],['Mergulhar','Dive','Picar'],['Subir','Climb','Subir']].sort((a,b)=>b[0].length-a[0].length);
+const dl=()=>S.o.lang||['pt','en','es'].find(l=>(navigator.language||'').toLowerCase().startsWith(l))||'pt',cc=()=>S.o.cc||DEF[dl()],rid=()=>room==='c'?'c_'+cc():'global';
+const tr=s=>{const i=dl()==='en'?1:2;if(dl()==='pt')return s;for(const r of TR)if(s.includes(r[0]))s=s.split(r[0]).join(r[i]);return s};
+const flag=c=>String.fromCodePoint(...[...c].map(x=>127397+x.charCodeAt(0))),cName=c=>{try{return new Intl.DisplayNames([dl()],{type:'region'}).of(c)}catch(e){return c}};
+function stat(){$('#pwrap p').textContent=tr('Toque ou aperte espaço para lançar');$('#pb').textContent=tr('Lançar!');$('#bd small').textContent=tr('Mergulhar');$('#bu small').textContent=tr('Subir')}
+function cfgHtml(v){const c=cc();return(v==='setup'?`<h1>Bem-vindo!</h1><p class='sub'>Escolha seu idioma. O chat do seu país abre junto.</p>`:`<button class='back' data-a='menu'>‹ Menu</button><h1>Configurações</h1><p class='sub'>Idioma</p>`)+`<div class='grid'>${LANGS.map(l=>`<button data-a='lang' data-v='${l[0]}' class='${dl()===l[0]?'sel':''}'>${l[1]} ${l[2]}</button>`).join('')}</div><p class='sub'>País do chat</p><select id='cc'>${CC.map(k=>`<option value='${k}'${k===c?' selected':''}>${flag(k)} ${cName(k)}</option>`).join('')}</select><div class='grid'><button data-a='snd'>🎵 Música: ${S.o.m?'ligada':'desligada'}</button><button data-a='sfxt'>🔊 Efeitos: ${S.o.s?'ligados':'desligados'}</button></div>`+(v==='setup'?`<button class='go' data-a='cont'>Continuar</button>`:'')}
+function chatHtml(){const c=cc();return `<button class='back' data-a='menu'>‹ Menu</button><h1>Chat</h1><div class='tabs'><button data-a='room' data-v='global' class='${room==='global'?'on':''}'>🌍 Global</button><button data-a='room' data-v='c' class='${room==='c'?'on':''}'>${flag(c)} ${cName(c)}</button></div><div id='cl' class='cl'><p class='sub'>Carregando…</p></div>`+(me&&db?`<div class='send'><input id='ci' maxlength='120' placeholder='Escreva uma mensagem' autocomplete='off'><button class='go' data-a='send'>Enviar</button></div>`:`<p class='hint'>${db?'Entre com um jogador para conversar.':'O chat só funciona quando o jogo abre conectado. Tente de novo mais tarde.'}</p>`)}
+function chatInit(){if(unsub){unsub();unsub=null}if(!db)return;try{unsub=db.collection('chats/'+rid()+'/m').orderBy('ts','desc').limit(40).onSnapshot(sn=>{if(view!=='chat')return;const a=sn.docs.map(d=>d.data()).sort((x,y)=>x.ts-y.ts),l=$('#cl');l.innerHTML=a.length?a.map(m=>`<div class='msg'><b>${nm(m.n||'?')}</b> ${esc(m.t||'')}</div>`).join(''):`<p class='sub'>${tr('Sem mensagens ainda. Diga oi!')}</p>`;l.scrollTop=l.scrollHeight},()=>{const l=$('#cl');if(l)l.textContent=tr('Não consegui carregar o chat agora.')})}catch(e){}}
+function sendMsg(){const i=$('#ci');if(!i||!me||!db)return;const t=i.value.trim().slice(0,120);if(!t||Date.now()-lastMsg<1500)return;lastMsg=Date.now();i.value='';try{db.doc('chats/'+rid()+'/m/'+me.uid+'_'+((Date.now()/250|0)%400)).set({n:me.name,t,ts:Date.now(),u:me.uid}).catch(()=>{})}catch(e){}}
+$('#panel').addEventListener('change',e=>{if(e.target.id==='cc'){S.o.cc=e.target.value;save()}});
+const nm=n=>(String(n||'').toLowerCase()==='resenh7do'?`<span class='adm'>[ADM]</span> `:'')+esc(n);
+const fresh=()=>({money:0,owned:['folha'],sel:'folha',up:[0,0,0],best:{t:0,d:0},o:S.o});
+const key=n=>n.toLowerCase().replace(/[^a-z0-9]/g,''),esc=s=>String(s).replace(/[&<>]/g,c=>'&#'+c.charCodeAt(0)+';');
+const hash=async s=>{try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('papel:'+s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=5381;for(const c of s)h=(h*33+c.charCodeAt(0))|0;return 'x'+h}};
+function loadP(d,k){me={name:d.name,uid:k};S={money:d.money||0,owned:[...(d.owned||['folha'])],sel:d.sel||'folha',up:[...(d.up||[0,0,0])],best:{t:d.bestT||0,d:d.bestD||0},o:S.o};F=mk()}
+function sync(){save();if(me&&db){try{db.doc('players/'+me.uid).set({name:me.name,money:Math.floor(S.money),owned:S.owned,sel:S.sel,up:S.up,bestT:+S.best.t.toFixed(1),bestD:Math.round(S.best.d)}).catch(()=>{})}catch(e){}}}
+async function doLogin(){const n=$('#ln').value.trim(),p=$('#lp').value,e={set textContent(s){$('#le').textContent=tr(s)}};if(!/^[A-Za-z0-9_]{3,14}$/.test(n))return e.textContent='Nome: 3 a 14 letras, números ou _';if(p.length<6||p.length>40)return e.textContent='A senha precisa de 6 a 40 caracteres';if(!db)return e.textContent='Ranking indisponível agora. Jogue como convidado.';e.textContent='Entrando…';const k=key(n),em=k+'@avioes-de-papel.app';try{let u,novo=0;try{u=(await auth.signInWithEmailAndPassword(em,p)).user}catch(x){const c=x.code||'';if(c==='auth/too-many-requests')return e.textContent='Muitas tentativas. Espere um pouco.';if(c!=='auth/user-not-found'&&c!=='auth/invalid-credential'&&c!=='auth/invalid-login-credentials')throw x;if((await db.doc('names/'+k).get()).exists)return e.textContent='Senha errada para esse jogador';u=(await auth.createUserWithEmailAndPassword(em,p)).user;try{const b=db.batch();b.set(db.doc('names/'+k),{uid:u.uid,name:n});b.set(db.doc('players/'+u.uid),{name:n,money:Math.floor(S.money),owned:S.owned,sel:S.sel,up:S.up,bestT:+S.best.t.toFixed(1),bestD:Math.round(S.best.d)});await b.commit()}catch(y){await u.delete().catch(()=>{});return e.textContent='Esse nome acabou de ser usado. Escolha outro.'}me={name:n,uid:u.uid};novo=1}if(!novo){const sn=await db.doc('players/'+u.uid).get();if(sn.exists)loadP(sn.data(),u.uid);else{me={name:n,uid:u.uid};sync()}}F=mk();sfx('buy');show('main')}catch(x){e.textContent='Não deu para entrar. Tente de novo.'}}
+async function loadTop(){rank=null;show('top');if(!db)rank='off';else try{const r=await db.collection('players').orderBy(tabTop?'bestT':'bestD','desc').limit(20).get();rank=r.docs.map(x=>x.data())}catch(e){rank='err'}if(view==='top')show('top')}
+function show(v){if(v!=='chat'&&unsub){unsub();unsub=null}view=v;const el=$('#panel');el.hidden=false;if(v==='hangar')return renderHangar();let h='<h1>Aviões de Papel</h1>';
+if(v==='login')h+=`<p class='sub'>Crie um jogador com nome e senha de 6+ caracteres. Sem email.</p><input id='ln' placeholder='Nome (3 a 14 letras)' maxlength='14' autocomplete='username'><input id='lp' placeholder='Senha (6+ caracteres)' maxlength='40' type='password' autocomplete='current-password'><p id='le' class='err'>${db?'':'Conectando ao ranking…'}</p><button class='go' data-a='login'>Entrar ou criar jogador</button><button class='alt' data-a='guest'>Jogar como convidado</button>`;
+else if(v==='main')h+=`<div class='top'><b>👤 ${me?nm(me.name):'Convidado'}</b><span>🪙 ${Math.floor(S.money)}</span></div><button class='go' data-a='fly'>✈ Jogar</button><div class='grid'><button data-a='hangar'>🛩 Hangar</button><button data-a='top'>🏆 Top global</button><button data-a='chat'>💬 Chat</button><button data-a='cfg'>⚙️ Configurações</button></div><button class='alt' data-a='logout'>${me?'Trocar de jogador':'Entrar com um jogador'}</button>`;
+else if(v==='over')h+=`<div class='res'>Voou ${f1(F.t)} s · ${Math.round(F.dist)} m · +${Math.floor(F.earn)} moedas</div><button class='go' data-a='fly'>Voar de novo</button><div class='grid'><button data-a='hangar'>🛩 Hangar</button><button data-a='top'>🏆 Top global</button></div><button class='alt' data-a='menu'>Menu principal</button>`;
+else if(v==='cfg'||v==='setup')h=cfgHtml(v);else if(v==='chat')h=chatHtml();else if(v==='top'){h=`<button class='back' data-a='menu'>‹ Menu</button><h1>Top global</h1><div class='tabs'><button data-a='tt' data-v='0' class='${tabTop?'':'on'}'>Distância</button><button data-a='tt' data-v='1' class='${tabTop?'on':''}'>Tempo no ar</button></div>`;h+=rank==='off'?`<p class='sub'>O ranking só funciona quando o jogo abre conectado. Tente de novo mais tarde.</p>`:rank==='err'?`<p class='sub'>Não consegui carregar o ranking agora.</p>`:!rank?`<p class='sub'>Carregando…</p>`:rank.length?rank.map((d,i)=>`<div class='row${me&&d.name===me.name?' me':''}'><span>${i+1}. ${nm(d.name||'?')}</span><b>${tabTop?f1(d.bestT||0)+' s':Math.round(d.bestD||0)+' m'}</b></div>`).join(''):`<p class='sub'>Ninguém no ranking ainda. Seja o primeiro!</p>`;if(!me)h+=`<p class='hint'>Entre com um jogador para aparecer aqui.</p>`}
+el.innerHTML=tr(h);if(v==='chat')chatInit()}
+$('#panel').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;audio();sfx('click');const a=b.dataset.a;if(a==='menu')show('main');else if(a==='hangar')show('hangar');else if(a==='top')loadTop();else if(a==='tt'){tabTop=+b.dataset.v;loadTop()}else if(a==='snd'){S.o.m^=1;applyAud();save();show(view)}else if(a==='sfxt'){S.o.s^=1;applyAud();save();show(view)}else if(a==='login')doLogin();else if(a==='guest'){F=mk();show('main')}else if(a==='lang'){S.o.lang=b.dataset.v;S.o.cc=DEF[b.dataset.v];save();stat();show(view)}else if(a==='cont'){S.o.lang=dl();S.o.cc=S.o.cc||DEF[dl()];save();stat();show('login');auto()}else if(a==='cfg')show('cfg');else if(a==='chat'){room='global';show('chat')}else if(a==='room'){room=b.dataset.v;show('chat')}else if(a==='send')sendMsg();else if(a==='logout'){me=null;if(auth)auth.signOut();S=fresh();F=mk();show('login')}});
+$('#panel').addEventListener('keydown',e=>{if(e.key==='Enter'){if(view==='login')doLogin();else if(view==='chat')sendMsg()}});
+const hold=(id,v)=>{const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();bt=v;b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch(x){}});['pointerup','pointercancel'].forEach(t=>b.addEventListener(t,()=>{bt=0;b.classList.remove('on')}))};hold('#bu',1);hold('#bd',-1);
+$('#pb').onclick=()=>act();
+$('#bm').onclick=()=>{audio();S.o.m^=1;applyAud();save()};
+$('#bs').onclick=()=>{audio();S.o.s^=1;applyAud();save();sfx('click')};
+$('#bh').onclick=()=>{if(state==='fly'){end();return}state='menu';$('#pwrap').style.display='none';show('main')};
+addEventListener('pointerdown',audio);addEventListener('keydown',audio);
+stat();show(S.o.lang?'login':'setup');requestAnimationFrame(loop);
+/* ====== COLE AQUI A CONFIGURAÇÃO DO SEU PROJETO FIREBASE (Configurações do projeto > Seus apps > Web) ====== */
+const FB={apiKey:'AIzaSyAlfYcnNllbsVI9x8pk9GH5RQAakUQMBRo',authDomain:'paper-airplane-simulator-dbd42.firebaseapp.com',projectId:'paper-airplane-simulator-dbd42',storageBucket:'paper-airplane-simulator-dbd42.firebasestorage.app',messagingSenderId:'808469239950',appId:'1:808469239950:web:0ec453606c94f555c711df'};
+try{if(typeof firebase==='undefined'||FB.apiKey==='COLE_AQUI')throw 0;firebase.initializeApp(FB);db=firebase.firestore();auth=firebase.auth()}catch(e){db=null;auth=null}
+let authP=null;function auto(){if(view!=='login'||!db)return;authP=authP||new Promise(r=>{const o=auth.onAuthStateChanged(x=>{o();r(x)})});authP.then(async x=>{if(x&&view==='login'&&!me){try{const sn=await db.doc('players/'+x.uid).get();if(sn.exists){loadP(sn.data(),x.uid);show('main');return}}catch(e){}}if(view==='login')show('login')})}
+auto();
+</script>
+</body>
+</html>
